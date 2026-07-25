@@ -1,9 +1,7 @@
-import itemsRepository, { Item } from "../repositories/items.repository.js";
-
-export interface CreateItemInput {
-  name: string;
-  initial_quantity: number;
-}
+import itemsRepository, {
+  Item,
+  CreateItemInput,
+} from "../repositories/items.repository.js";
 
 export default {
   create: async (input: CreateItemInput): Promise<Item> => {

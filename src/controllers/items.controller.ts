@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { CreateItemInput } from "../services/items.service.js";
+import { CreateItemInput } from "../repositories/items.repository.js";
 import itemsServices from "../services/items.service.js";
 import { errorFactory } from "../utils/errors/index.js";
 
