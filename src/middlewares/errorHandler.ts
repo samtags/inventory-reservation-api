@@ -33,6 +33,10 @@ const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     return res.status(500).json(errorFactory("ITEM_QUANTITY_UPDATE_FAILED_ON_CONFIRM"));
   }
 
+  if (err instanceof Error && err.message === "ITEM_QUANTITY_UPDATE_FAILED_ON_EXPIRE") {
+    return res.status(500).json(errorFactory("ITEM_QUANTITY_UPDATE_FAILED_ON_EXPIRE"));
+  }
+
   console.error("Unhandled error:", err);
   
   return res.status(500).json(errorFactory("INTERNAL_ERROR"));

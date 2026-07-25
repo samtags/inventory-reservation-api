@@ -26,6 +26,12 @@ export interface Reservation {
   cancelled_at?: Date;
 }
 
+interface ExpiredReservation {
+  id: string;
+  item_id: string;
+  quantity: number;
+}
+
 export default {
   create: async (
     input: CreateReservationInput,
@@ -87,6 +93,26 @@ export default {
       }
     }
   },
+  getExpiredReservations: async (
+    tx?: PoolClient,
+  ): Promise<ExpiredReservation[]> => {
+    const client = tx ?? (await pool.connect());
+
+    try {
+      const query = `
+        SELECT id, quantity, item_id
+        FROM reservations
+        WHERE NOW() > expires_at AND status = 'PENDING'
+      `;
+
+      const result = await client.query<ExpiredReservation>(query);
+      return result.rows;
+    } finally {
+      if (!tx) {
+        client.release();
+      }
+    }
+  },
   updateStatus: async (
     id: string,
     status: ReservationStatus,
@@ -108,14 +134,19 @@ export default {
         values.push(new Date());
       }
 
-      const insertColumns = columns.join(", ");
-      const insertPlaceholders = columns.map((_, i) => `$${i + 1}`).join(", ");
+      let insertColumns = columns.join(", ");
+      let insertPlaceholders = columns.map((_, i) => `$${i + 1}`).join(", ");
 
       const idPlaceholderIndex = values.push(id);
 
+      if (columns.length > 1) {
+        insertColumns = `(${insertColumns})`;
+        insertPlaceholders = `(${insertPlaceholders})`;
+      }
+
       const query = `
         UPDATE reservations
-        SET (${insertColumns}) = (${insertPlaceholders})
+        SET ${insertColumns} = ${insertPlaceholders}
         WHERE id = $${idPlaceholderIndex}
         RETURNING id, item_id, customer_id, quantity, status, created_at, expires_at, confirmed_at, cancelled_at
       `;

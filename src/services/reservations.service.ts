@@ -119,4 +119,38 @@ export default {
 
     return reservation;
   },
+  expire: async () => {
+    return await transaction(async (client) => {
+      // get all expired reservations
+      const expiredReservations =
+        await reservationsRepository.getExpiredReservations(client);
+
+      console.debug(
+        `Expired reservations found: ${JSON.stringify(expiredReservations, null, 2)}`,
+      );
+
+      await Promise.all(
+        expiredReservations.map(async (expiredReservation) => {
+          // update the reservation status to EXPIRED
+          await reservationsRepository.updateStatus(
+            expiredReservation.id,
+            "EXPIRED",
+            client,
+          );
+
+          // release held quantity
+          const isUpdated = await items.releaseQuantity(
+            expiredReservation.item_id,
+            expiredReservation.quantity,
+            client,
+          );
+
+          if (!isUpdated)
+            throw new Error("ITEM_QUANTITY_UPDATE_FAILED_ON_EXPIRE");
+        }),
+      );
+
+      return expiredReservations;
+    });
+  },
 };

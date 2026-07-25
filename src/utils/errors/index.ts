@@ -10,7 +10,8 @@ export type ErrorCode =
   | "ITEM_QUANTITY_UPDATE_FAILED_ON_CREATE"
   | "INVALID_OPERATION_ON_NON_PENDING_RESERVATION"
   | "INVALID_OPERATION_ON_EXPIRED_RESERVATION"
-  | "ITEM_QUANTITY_UPDATE_FAILED_ON_CONFIRM";
+  | "ITEM_QUANTITY_UPDATE_FAILED_ON_CONFIRM"
+  | "ITEM_QUANTITY_UPDATE_FAILED_ON_EXPIRE";
 
 interface Error {
   status: number;
@@ -70,6 +71,11 @@ const errorMap: Record<ErrorCode, Error> = {
     status: 500,
     code: "ITEM_QUANTITY_UPDATE_FAILED_ON_CONFIRM",
     message: "Failed to update the item quantity on confirm.",
+  },
+  ITEM_QUANTITY_UPDATE_FAILED_ON_EXPIRE: {
+    status: 500,
+    code: "ITEM_QUANTITY_UPDATE_FAILED_ON_EXPIRE",
+    message: "Failed to update the item quantity on expire.",
   },
 };
 

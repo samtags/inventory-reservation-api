@@ -28,6 +28,4 @@ router.post(
   reservations.cancel,
 );
 
-router.post("/v1/maintenance/expire-reservations", () => {});
-
 export default router;

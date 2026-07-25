@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS reservations (
   quantity integer NOT NULL CHECK (quantity > 0),
   status reservation_status NOT NULL DEFAULT 'PENDING',
   created_at timestamp with time zone DEFAULT now(),
-  expires_at timestamp with time zone DEFAULT now() + INTERVAL '1 minute',
+  expires_at timestamp with time zone DEFAULT now() + INTERVAL '3 minute',
   confirmed_at timestamp with time zone DEFAULT NULL,
   cancelled_at timestamp with time zone DEFAULT NULL
 );

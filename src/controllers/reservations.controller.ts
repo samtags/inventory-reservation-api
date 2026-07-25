@@ -38,7 +38,9 @@ export default {
 
     res.status(201).json(reservation);
   },
-  expire: (req: Request, res: Response) => {
-    res.status(200).json({ message: "OK" });
+  expire: async (_req: Request, res: Response) => {
+    // this endpoint can be a fire and forget endpoint. I returned expired reservation for debugging purpose only.
+    const expiredReservations = await reservationsService.expire();
+    return res.status(200).json(expiredReservations);
   },
 };
