@@ -10,3 +10,7 @@ export const createReservationSchema = z.object({
 export const confirmReservationParamsSchema = z.object({
   id: z.string().uuid(),
 });
+
+export const cancelReservationParamsSchema = z.object({
+  id: z.string().uuid(),
+});

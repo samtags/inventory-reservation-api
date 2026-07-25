@@ -27,8 +27,16 @@ export default {
 
     res.status(201).json(reservation);
   },
-  cancel: (req: Request, res: Response) => {
-    res.status(200).json({ message: "OK" });
+  cancel: async (req: Request<{ id: string }>, res: Response) => {
+    const { id } = req.params;
+
+    const reservation = await reservationsService.cancel(id);
+
+    if (!reservation) {
+      return res.status(500).json(errorFactory("INTERNAL_ERROR"));
+    }
+
+    res.status(201).json(reservation);
   },
   expire: (req: Request, res: Response) => {
     res.status(200).json({ message: "OK" });

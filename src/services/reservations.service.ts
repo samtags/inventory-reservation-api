@@ -78,4 +78,45 @@ export default {
 
     return reservation;
   },
+  cancel: async (id: string) => {
+    const reservation = await transaction<Reservation>(async (client) => {
+      // get reservation by id
+      const reservationBeforeUpdate = await reservationsRepository.getById(
+        id,
+        client,
+      );
+
+      // check if reservation status. Only process PENDING reservations
+      if (reservationBeforeUpdate.status !== "PENDING") {
+        throw new Error("INVALID_OPERATION_ON_NON_PENDING_RESERVATION");
+      }
+
+      // check if reservation is expired. Only process reservations that are not expired
+      const now = new Date();
+      if (now > reservationBeforeUpdate.expires_at) {
+        throw new Error("INVALID_OPERATION_ON_EXPIRED_RESERVATION");
+      }
+
+      // update reservation status to CANCELLED
+      const reservationAfterUpdate = await reservationsRepository.updateStatus(
+        id,
+        "CANCELLED",
+        client,
+      );
+
+      // update item quantity
+      const isUpdated = await items.releaseQuantity(
+        reservationBeforeUpdate.item_id,
+        reservationBeforeUpdate.quantity,
+        client,
+      );
+
+      if (!isUpdated) throw new Error("ITEM_QUANTITY_UPDATE_FAILED_ON_CANCEL");
+
+      // return updated reservation data
+      return reservationAfterUpdate;
+    });
+
+    return reservation;
+  },
 };

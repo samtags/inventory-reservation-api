@@ -134,4 +134,33 @@ export default {
       }
     }
   },
+  releaseQuantity: async (
+    id: string,
+    quantity: number,
+    tx?: PoolClient,
+  ): Promise<boolean> => {
+    const client = tx ?? (await pool.connect());
+
+    try {
+      const query = `
+        UPDATE items
+          SET quantity_held = quantity_held - $2,
+              quantity_available = quantity_available + $2
+          WHERE id = $1
+          RETURNING name, quantity_held, quantity_available
+      `;
+
+      const result = await client.query<Item>(query, [id, quantity]);
+      const item = result.rows[0];
+
+      if (item)
+        console.debug(`(${quantity}) ${item.name} item quantity released`);
+
+      return Boolean(item);
+    } finally {
+      if (!tx) {
+        client.release();
+      }
+    }
+  },
 };
