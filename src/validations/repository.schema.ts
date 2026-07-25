@@ -6,3 +6,7 @@ export const createReservationSchema = z.object({
   customer_id: z.string(),
   expires_at: z.date().optional(),
 });
+
+export const confirmReservationParamsSchema = z.object({
+  id: z.string().uuid(),
+});

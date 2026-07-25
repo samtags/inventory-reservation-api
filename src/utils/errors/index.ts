@@ -7,7 +7,10 @@ export type ErrorCode =
   | "INVALID_QUANTITY_SUM"
   | "ITEM_NOT_FOUND"
   | "INSUFFICIENT_QUANTITY"
-  | "ITEM_QUANTITY_UPDATE_FAILED";
+  | "ITEM_QUANTITY_UPDATE_FAILED_ON_CREATE"
+  | "INVALID_OPERATION_ON_NON_PENDING_RESERVATION"
+  | "INVALID_OPERATION_ON_EXPIRED_RESERVATION"
+  | "ITEM_QUANTITY_UPDATE_FAILED_ON_CONFIRM";
 
 interface Error {
   status: number;
@@ -46,10 +49,27 @@ const errorMap: Record<ErrorCode, Error> = {
     code: "INSUFFICIENT_QUANTITY",
     message: "There is not enough quantity available for this item",
   },
-  ITEM_QUANTITY_UPDATE_FAILED: {
+  ITEM_QUANTITY_UPDATE_FAILED_ON_CREATE: {
     status: 500,
-    code: "ITEM_QUANTITY_UPDATE_FAILED",
-    message: "Failed to update the item quantity.",
+    code: "ITEM_QUANTITY_UPDATE_FAILED_ON_CREATE",
+    message: "Failed to update the item quantity on create.",
+  },
+  INVALID_OPERATION_ON_NON_PENDING_RESERVATION: {
+    status: 409,
+    code: "INVALID_OPERATION_ON_NON_PENDING_RESERVATION",
+    message:
+      "Detected an update on a non-pending reservation. Only pending reservations can be confirmed",
+  },
+  INVALID_OPERATION_ON_EXPIRED_RESERVATION: {
+    status: 409,
+    code: "INVALID_OPERATION_ON_EXPIRED_RESERVATION",
+    message:
+      "Detected an update on an expired reservation. Only non-expired reservations can be confirmed.",
+  },
+  ITEM_QUANTITY_UPDATE_FAILED_ON_CONFIRM: {
+    status: 500,
+    code: "ITEM_QUANTITY_UPDATE_FAILED_ON_CONFIRM",
+    message: "Failed to update the item quantity on confirm.",
   },
 };
 

@@ -20,7 +20,10 @@ export interface Reservation {
   customer_id: string;
   quantity: number;
   status: ReservationStatus;
+  created_at: Date;
   expires_at: Date;
+  confirmed_at?: Date;
+  cancelled_at?: Date;
 }
 
 export default {
@@ -55,6 +58,71 @@ export default {
       );
 
       const reservation = createReservationResult.rows[0];
+
+      return reservation;
+    } finally {
+      if (!tx) {
+        client.release();
+      }
+    }
+  },
+  getById: async (id: string, tx?: PoolClient): Promise<Reservation> => {
+    const client = tx ?? (await pool.connect());
+
+    try {
+      const query = `
+        SELECT id, item_id, customer_id, quantity, status, created_at, expires_at, confirmed_at, cancelled_at
+        FROM reservations
+        WHERE id = $1
+      `;
+
+      const result = await client.query(query, [id]);
+
+      const reservation = result.rows[0];
+
+      return reservation;
+    } finally {
+      if (!tx) {
+        client.release();
+      }
+    }
+  },
+  updateStatus: async (
+    id: string,
+    status: ReservationStatus,
+    tx?: PoolClient,
+  ): Promise<Reservation> => {
+    const client = tx ?? (await pool.connect());
+
+    try {
+      const columns = ["status"];
+      const values: Array<string | Date> = [status];
+
+      if (status === "CONFIRMED") {
+        columns.push("confirmed_at");
+        values.push(new Date());
+      }
+
+      if (status === "CANCELLED") {
+        columns.push("cancelled_at");
+        values.push(new Date());
+      }
+
+      const insertColumns = columns.join(", ");
+      const insertPlaceholders = columns.map((_, i) => `$${i + 1}`).join(", ");
+
+      const idPlaceholderIndex = values.push(id);
+
+      const query = `
+        UPDATE reservations
+        SET (${insertColumns}) = (${insertPlaceholders})
+        WHERE id = $${idPlaceholderIndex}
+        RETURNING id, item_id, customer_id, quantity, status, created_at, expires_at, confirmed_at, cancelled_at
+      `;
+
+      const result = await client.query(query, values);
+
+      const reservation = result.rows[0];
 
       return reservation;
     } finally {

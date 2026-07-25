@@ -99,7 +99,31 @@ export default {
           SET quantity_available = quantity_available - $2,
               quantity_held = quantity_held + $2
           WHERE id = $1
-          RETURNING *
+          RETURNING quantity_available, quantity_held
+      `;
+
+      const result = await client.query<Item>(query, [id, quantity]);
+      return Boolean(result.rowCount);
+    } finally {
+      if (!tx) {
+        client.release();
+      }
+    }
+  },
+  confirmQuantity: async (
+    id: string,
+    quantity: number,
+    tx?: PoolClient,
+  ): Promise<boolean> => {
+    const client = tx ?? (await pool.connect());
+
+    try {
+      const query = `
+        UPDATE items
+          SET quantity_held = quantity_held - $2,
+              quantity_confirmed = quantity_confirmed + $2
+          WHERE id = $1
+          RETURNING quantity_held, quantity_confirmed
       `;
 
       const result = await client.query<Item>(query, [id, quantity]);
