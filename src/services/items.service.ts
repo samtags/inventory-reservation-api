@@ -11,4 +11,9 @@ export default {
 
     return item;
   },
+  getItem: async (id: string): Promise<Item> => {
+    const item = await itemsRepository.getItemById(id);
+
+    return item;
+  },
 };

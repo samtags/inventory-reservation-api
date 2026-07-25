@@ -4,7 +4,8 @@ export type ErrorCode =
   | "NOT_FOUND"
   | "CONFLICT"
   | "INTERNAL_ERROR"
-  | "INVALID_QUANTITY_SUM";
+  | "INVALID_QUANTITY_SUM"
+  | "ITEM_NOT_FOUND";
 
 interface Error {
   status: number;
@@ -33,11 +34,16 @@ const errorMap: Record<ErrorCode, Error> = {
     message:
       "Invalid quantity sum. The sum of the quantities is not equal to the initial quantity",
   },
+  ITEM_NOT_FOUND: {
+    status: 404,
+    code: "ITEM_NOT_FOUND",
+    message: "Item not found",
+  },
 };
 
 export const errorFactory = (code: ErrorCode, details?: unknown) => {
   const error = errorMap[code];
-  error.details = details;
+  error.details = details || null;
 
   return error;
 };

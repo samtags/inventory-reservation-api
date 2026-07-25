@@ -45,4 +45,25 @@ export default {
       client.release();
     }
   },
+  getItemById: async (id: string): Promise<Item> => {
+    const client = await pool.connect();
+
+    try {
+      const query = `SELECT 
+        id, 
+        name, 
+        quantity_initial as quantity_total,
+        quantity_available, 
+        quantity_held, 
+        quantity_confirmed, 
+        created_at 
+      FROM items WHERE id = $1 `;
+
+      const result = await client.query<Item>(query, [id]);
+
+      return result.rows[0];
+    } finally {
+      client.release();
+    }
+  },
 };
