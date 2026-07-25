@@ -2,14 +2,18 @@ import { ErrorRequestHandler } from "express";
 import { ZodError } from "zod";
 import { errorFactory } from "../utils/errors/index.js";
 
-const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
+const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   if (err instanceof ZodError) {
     return res
       .status(422)
       .json(errorFactory("VALIDATION_ERROR", err.flatten()));
   }
 
-  return res.status(500).json(errorFactory("INTERNAL_ERROR", err));
+  if (err instanceof Error && err.message === "QUANTITY_SUM_ERROR") {
+    return res.status(500).json(errorFactory("INVALID_QUANTITY_SUM", {}));
+  }
+
+  return res.status(500).json(errorFactory("INTERNAL_ERROR", {}));
 };
 
 export default errorHandler;
