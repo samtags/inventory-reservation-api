@@ -8,6 +8,9 @@
 
 A backend API for a fictitious store that has several options to manage inventory reservation — creating items, reserving quantity for a customer, confirming or cancelling a reservation, and expiring stale holds.
 
+- **Swagger UI:** `/docs`
+- **OpenAPI JSON:** `/openapi.json`
+
 ## Assumptions
 
 - **Prevent cancelling a confirmed reservation.** Once a reservation is confirmed, its
