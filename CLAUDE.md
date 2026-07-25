@@ -57,6 +57,7 @@ Layered Controller–Service–Repository architecture:
 src/
   index.ts
   dev.ts
+  docs/
   routes/
     <module>.routes.ts
   controllers/
@@ -65,8 +66,11 @@ src/
     <module>.service.ts
   repositories/
     <module>.repository.ts
-  db/
-    client.ts
+  utils/
+    errors/
+      index.ts
+    db/
+      client.ts
   validation/
   middleware/
     errorHandler.ts

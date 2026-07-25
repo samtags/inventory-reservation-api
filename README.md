@@ -24,6 +24,23 @@ A backend API for a fictitious store that has several options to manage inventor
 
 ### 1. Supabase
 
+- Create a Supabase project, then run `supabase/migrations/0001_init.sql` in the SQL Editor to create the schema.
+- For `DATABASE_URL`, use the **Session pooler** connection string, not the **Direct connection** string.
+  - To find it in the project dashboard:
+    1. Click **Get Connected**.
+       ![Click "Get Connected"](docs/setup/1-get-connected.png)
+    2. Click **Direct connection string**.
+       ![Click "Direct connection string"](docs/setup/2-direct-connection-string.png)
+    3. Select **Session pooler**.
+       ![Select "Session pooler"](docs/setup/3-session-pooler.png)
+    4. Copy the **Connection string**.
+       ![Copy the "Connection string"](docs/setup/4-copy-connection-string.png)
+
+Why not use Direct connection string?
+Issue Encountered using Direct connection string:
+
+- Supabase's direct connection host (`db.<project-ref>.supabase.co`) only has an `AAAA` (IPv6) DNS record. If your network/ISP can't route IPv6, `pg` fails with `EHOSTUNREACH` before ever reaching Postgres. The Session pooler host (`aws-0-<region>.pooler.supabase.com:5432`) is IPv4-reachable and behaves like a normal Postgres connection (unlike the Transaction pooler / pgbouncer, which doesn't play well with `SELECT ... FOR UPDATE`-style transactional locking). reusing the direct connection's username.
+
 ### 2. Run locally
 
 - Node version is pinned via `.nvmrc` / `package.json` `engines` (`>=24.11.0`). If using nvm:

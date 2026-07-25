@@ -3,8 +3,7 @@ import health from "../controllers/health.controller.js";
 
 const router = Router();
 
-router
-  .route("/health") //
-  .get(health.check);
+router.get("/health", health.check);
+router.get("/health/db", health.db);
 
 export default router;
