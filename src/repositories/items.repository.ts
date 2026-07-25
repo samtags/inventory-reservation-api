@@ -1,4 +1,4 @@
-import { DatabaseError } from "pg";
+import { DatabaseError, PoolClient } from "pg";
 import { pool } from "../utils/db/client.js";
 
 export interface CreateItemInput {
@@ -45,6 +45,26 @@ export default {
       client.release();
     }
   },
+  getQuantityAvailable: async (
+    id: string,
+    tx?: PoolClient,
+  ): Promise<number> => {
+    const client: PoolClient = tx ?? (await pool.connect());
+
+    try {
+      const query = `SELECT quantity_available FROM items WHERE id = $1`;
+      const result = await client.query<Pick<Item, "quantity_available">>(
+        query,
+        [id],
+      );
+
+      return result.rows[0].quantity_available;
+    } finally {
+      if (!tx) {
+        client.release();
+      }
+    }
+  },
   getItemById: async (id: string): Promise<Item> => {
     const client = await pool.connect();
 
@@ -64,6 +84,30 @@ export default {
       return result.rows[0];
     } finally {
       client.release();
+    }
+  },
+  reserveQuantity: async (
+    id: string,
+    quantity: number,
+    tx?: PoolClient,
+  ): Promise<boolean> => {
+    const client = tx ?? (await pool.connect());
+
+    try {
+      const query = `
+        UPDATE items
+          SET quantity_available = quantity_available - $2,
+              quantity_held = quantity_held + $2
+          WHERE id = $1
+          RETURNING *
+      `;
+
+      const result = await client.query<Item>(query, [id, quantity]);
+      return Boolean(result.rowCount);
+    } finally {
+      if (!tx) {
+        client.release();
+      }
     }
   },
 };

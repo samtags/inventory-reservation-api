@@ -5,7 +5,9 @@ export type ErrorCode =
   | "CONFLICT"
   | "INTERNAL_ERROR"
   | "INVALID_QUANTITY_SUM"
-  | "ITEM_NOT_FOUND";
+  | "ITEM_NOT_FOUND"
+  | "INSUFFICIENT_QUANTITY"
+  | "ITEM_QUANTITY_UPDATE_FAILED";
 
 interface Error {
   status: number;
@@ -38,6 +40,16 @@ const errorMap: Record<ErrorCode, Error> = {
     status: 404,
     code: "ITEM_NOT_FOUND",
     message: "Item not found",
+  },
+  INSUFFICIENT_QUANTITY: {
+    status: 409,
+    code: "INSUFFICIENT_QUANTITY",
+    message: "There is not enough quantity available for this item",
+  },
+  ITEM_QUANTITY_UPDATE_FAILED: {
+    status: 500,
+    code: "ITEM_QUANTITY_UPDATE_FAILED",
+    message: "Failed to update the item quantity.",
   },
 };
 

@@ -1,0 +1,28 @@
+import { z } from "zod";
+import { Request, Response } from "express";
+import { createReservationSchema } from "../validations/repository.schema.js";
+import reservationsService from "../services/reservations.service.js";
+import { errorFactory } from "../utils/errors/index.js";
+
+export default {
+  create: async (req: Request, res: Response) => {
+    const body: z.infer<typeof createReservationSchema> = req.body;
+
+    const reservation = await reservationsService.create(body);
+
+    if (!reservation) {
+      return res.status(500).json(errorFactory("INTERNAL_ERROR"));
+    }
+
+    res.status(201).json(reservation);
+  },
+  confirm: (req: Request, res: Response) => {
+    res.status(200).json({ message: "OK" });
+  },
+  cancel: (req: Request, res: Response) => {
+    res.status(200).json({ message: "OK" });
+  },
+  expire: (req: Request, res: Response) => {
+    res.status(200).json({ message: "OK" });
+  },
+};
