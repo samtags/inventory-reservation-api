@@ -38,84 +38,98 @@ export default {
     return reservation;
   },
   confirm: async (id: string) => {
-    const reservation = await transaction<Reservation>(async (client) => {
-      // get reservation by id
-      const reservationBeforeUpdate = await reservationsRepository.getById(
-        id,
-        client,
-      );
+    const reservation = await transaction<Reservation | undefined>(
+      async (client) => {
+        // get reservation by id
+        const reservationBeforeUpdate = await reservationsRepository.getById(
+          id,
+          client,
+        );
 
-      // check if reservation status. Only process PENDING reservations
-      if (reservationBeforeUpdate.status !== "PENDING") {
-        throw new Error("INVALID_OPERATION_ON_NON_PENDING_RESERVATION");
-      }
+        // retry-safe scenario
+        if (reservationBeforeUpdate.status === "CONFIRMED") {
+          return reservationBeforeUpdate;
+        }
 
-      // check if reservation is expired. Only process reservations that are not expired
-      const now = new Date();
-      if (now > reservationBeforeUpdate.expires_at) {
-        throw new Error("INVALID_OPERATION_ON_EXPIRED_RESERVATION");
-      }
+        // check if reservation status. Only process PENDING reservations
+        if (reservationBeforeUpdate.status !== "PENDING") {
+          throw new Error("INVALID_OPERATION_ON_NON_PENDING_RESERVATION");
+        }
 
-      // update reservation status to CONFIRMED
-      const reservationAfterUpdate = await reservationsRepository.updateStatus(
-        id,
-        "CONFIRMED",
-        client,
-      );
+        // check if reservation is expired. Only process reservations that are not expired
+        const now = new Date();
+        if (now > reservationBeforeUpdate.expires_at) {
+          throw new Error("INVALID_OPERATION_ON_EXPIRED_RESERVATION");
+        }
 
-      // update item quantity
-      const isUpdated = await items.confirmQuantity(
-        reservationBeforeUpdate.item_id,
-        reservationBeforeUpdate.quantity,
-        client,
-      );
+        // update reservation status to CONFIRMED
+        const reservationAfterUpdate =
+          await reservationsRepository.updateStatus(id, "CONFIRMED", client);
 
-      if (!isUpdated) throw new Error("ITEM_QUANTITY_UPDATE_FAILED_ON_CONFIRM");
+        if (!reservationAfterUpdate) return; // retry-safe scenario
 
-      // return updated reservation data
-      return reservationAfterUpdate;
-    });
+        // update item quantity
+        const isUpdated = await items.confirmQuantity(
+          reservationBeforeUpdate.item_id,
+          reservationBeforeUpdate.quantity,
+          client,
+        );
+
+        if (!isUpdated)
+          throw new Error("ITEM_QUANTITY_UPDATE_FAILED_ON_CONFIRM");
+
+        // return updated reservation data
+        return reservationAfterUpdate;
+      },
+    );
 
     return reservation;
   },
   cancel: async (id: string) => {
-    const reservation = await transaction<Reservation>(async (client) => {
-      // get reservation by id
-      const reservationBeforeUpdate = await reservationsRepository.getById(
-        id,
-        client,
-      );
+    const reservation = await transaction<Reservation | undefined>(
+      async (client) => {
+        // get reservation by id
+        const reservationBeforeUpdate = await reservationsRepository.getById(
+          id,
+          client,
+        );
 
-      // check if reservation status. Only process PENDING reservations
-      if (reservationBeforeUpdate.status !== "PENDING") {
-        throw new Error("INVALID_OPERATION_ON_NON_PENDING_RESERVATION");
-      }
+        // retry-safe scenario
+        if (reservationBeforeUpdate.status === "CANCELLED") {
+          return reservationBeforeUpdate;
+        }
 
-      // check if reservation is expired. Only process reservations that are not expired
-      const now = new Date();
-      if (now > reservationBeforeUpdate.expires_at) {
-        throw new Error("INVALID_OPERATION_ON_EXPIRED_RESERVATION");
-      }
+        // check if reservation status. Only process PENDING reservations
+        if (reservationBeforeUpdate.status !== "PENDING") {
+          throw new Error("INVALID_OPERATION_ON_NON_PENDING_RESERVATION");
+        }
 
-      // update reservation status to CANCELLED
-      const reservationAfterUpdate = await reservationsRepository.updateStatus(
-        id,
-        "CANCELLED",
-        client,
-      );
+        // check if reservation is expired. Only process reservations that are not expired
+        const now = new Date();
+        if (now > reservationBeforeUpdate.expires_at) {
+          throw new Error("INVALID_OPERATION_ON_EXPIRED_RESERVATION");
+        }
 
-      // update item quantity
-      const isUpdated = await items.releaseQuantity(
-        reservationBeforeUpdate.item_id,
-        reservationBeforeUpdate.quantity,
-        client,
-      );
+        // update reservation status to CANCELLED
+        const reservationAfterUpdate =
+          await reservationsRepository.updateStatus(id, "CANCELLED", client);
 
-      if (!isUpdated) throw new Error("ITEM_QUANTITY_UPDATE_FAILED_ON_CANCEL");
+        if (!reservationAfterUpdate) return; // retry-safe scenario
 
-      // return updated reservation data
-      return reservationAfterUpdate;
-    });
+        // update item quantity
+        const isUpdated = await items.releaseQuantity(
+          reservationBeforeUpdate.item_id,
+          reservationBeforeUpdate.quantity,
+          client,
+        );
+
+        if (!isUpdated)
+          throw new Error("ITEM_QUANTITY_UPDATE_FAILED_ON_CANCEL");
+
+        // return updated reservation data
+        return reservationAfterUpdate;
+      },
+    );
 
     return reservation;
   },
@@ -129,14 +143,16 @@ export default {
         `Expired reservations found: ${JSON.stringify(expiredReservations, null, 2)}`,
       );
 
-      await Promise.all(
+      const result = await Promise.all(
         expiredReservations.map(async (expiredReservation) => {
           // update the reservation status to EXPIRED
-          await reservationsRepository.updateStatus(
+          const updatedReservation = await reservationsRepository.updateStatus(
             expiredReservation.id,
             "EXPIRED",
             client,
           );
+
+          if (!updatedReservation) return null; // retry-safe scenario
 
           // release held quantity
           const isUpdated = await items.releaseQuantity(
@@ -147,10 +163,12 @@ export default {
 
           if (!isUpdated)
             throw new Error("ITEM_QUANTITY_UPDATE_FAILED_ON_EXPIRE");
+
+          return updatedReservation;
         }),
       );
 
-      return expiredReservations;
+      return result.filter(Boolean);
     });
   },
 };

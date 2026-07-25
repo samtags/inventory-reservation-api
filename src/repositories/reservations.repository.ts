@@ -147,7 +147,7 @@ export default {
       const query = `
         UPDATE reservations
         SET ${insertColumns} = ${insertPlaceholders}
-        WHERE id = $${idPlaceholderIndex}
+        WHERE id = $${idPlaceholderIndex} AND status = 'PENDING'
         RETURNING id, item_id, customer_id, quantity, status, created_at, expires_at, confirmed_at, cancelled_at
       `;
 

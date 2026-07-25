@@ -98,7 +98,7 @@ export default {
         UPDATE items
           SET quantity_available = quantity_available - $2,
               quantity_held = quantity_held + $2
-          WHERE id = $1
+          WHERE id = $1 AND quantity_available >= $2
           RETURNING quantity_available, quantity_held
       `;
 
