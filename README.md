@@ -1,7 +1,7 @@
 # Inventory Reservation API
 
-- **GitHub repo:**
-- **Deployed URL (Vercel):**
+- **GitHub repo:** https://github.com/samtags/inventory-reservation-api
+- **Deployed URL (Vercel):** https://inventory-reservation-api-three.vercel.app
 - **Demo video:**
 
 ## Overview
@@ -27,7 +27,7 @@ A backend API for a fictitious store that has several options to manage inventor
 
 ### 1. Supabase
 
-- Create a Supabase project, then run `supabase/migrations/0001_init.sql` in the SQL Editor to create the schema.
+- Create a Supabase project, then run `supabase/migrations/0001_initialize.sql` in the SQL Editor to create the schema.
 - For `DATABASE_URL`, use the **Session pooler** connection string, not the **Direct connection** string.
   - To find it in the project dashboard:
     1. Click **Get Connected**.
@@ -66,6 +66,28 @@ Issue Encountered using Direct connection string:
 See `.env.example`.
 
 ### 4. Deploy to Vercel
+
+1. **Import the project**
+   - Go to [vercel.com/new](https://vercel.com/new) and select the GitHub repo (`inventory-reservation-api`).
+   - **Framework Preset:** leave as **Other** — do not manually pick Express/Node; let Vercel’s zero-config detection handle the Express app in `src/index.ts`.
+   - **Build Command**, **Output Directory**, and **Install Command:** leave all as defaults.
+   - **Root Directory:** `./` (repository root).
+
+   ![Import Git repository on Vercel](docs/deploy/1-import-repo.png)
+
+2. **Set environment variables**
+   - Expand **Environment Variables** and add `DATABASE_URL` (same **Session pooler** connection string as in step 3 / local `.env`).
+   - Scope it to **Production** and **Preview** (or **Production and Preview**) so preview deployments can reach the database.
+
+   ![New project: framework, root directory, and DATABASE_URL](docs/deploy/2-new-project-env.png)
+
+3. **Deploy**
+   - Click **Deploy**. Vercel installs dependencies, builds, and publishes the app.
+   - When the deployment is **Ready**, use the assigned `*.vercel.app` domain (and any custom domains you add later).
+
+   ![Deployment Ready with vercel.app URL](docs/deploy/3-deployment-ready.png)
+
+After deploy, confirm **Swagger UI** at `https://<your-domain>/docs` and **OpenAPI JSON** at `/openapi.json`.
 
 ## Reproducing concurrency scenarios
 
