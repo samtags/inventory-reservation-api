@@ -11,7 +11,12 @@ CREATE TABLE IF NOT EXISTS items (
   CONSTRAINT check_quantity_sum CHECK (quantity_initial - (quantity_held + quantity_confirmed) = quantity_available)
 );
 
-CREATE TYPE reservation_status AS ENUM ('PENDING', 'CONFIRMED', 'CANCELLED', 'EXPIRED');
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'reservation_status') THEN
+    CREATE TYPE reservation_status AS ENUM ('PENDING', 'CONFIRMED', 'CANCELLED', 'EXPIRED');
+  END IF;
+END$$;
 
 CREATE TABLE IF NOT EXISTS reservations (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

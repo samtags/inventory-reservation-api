@@ -8,9 +8,6 @@
 
 A backend API for a fictitious store that has several options to manage inventory reservation — creating items, reserving quantity for a customer, confirming or cancelling a reservation, and expiring stale holds.
 
-- **Swagger UI:** `/docs`
-- **OpenAPI JSON:** `/openapi.json`
-
 ## Assumptions
 
 - **Prevent cancelling a confirmed reservation.** Once a reservation is confirmed, its
@@ -25,12 +22,21 @@ A backend API for a fictitious store that has several options to manage inventor
 
 ## Setup
 
-### 1. Supabase
+### 1. Database
 
-- Create a Supabase project, then run `supabase/migrations/0001_initialize.sql` in the SQL Editor to create the schema.
-- For `DATABASE_URL`, use the **Session pooler** connection string, not the **Direct connection** string.
+- Create a [Supabase project](https://supabase.com)
+- In your newly created project, run the migration files from `supabase/migrations` in the Supabase SQL Editor
+  ![Supabase SQL Editor](docs/setup/0-open-sql-editor.png)
+  Note: You may skip this step for now. Refer to this section if migrations are not run properly in dev server.
+
+### 2. Environment variables
+
+Create `.env` from `.env.example`
+
+- `DATABASE_URL` Go to you Supabase project and get the **Session pooler** connection string.
+  **Not the Direct connection string**.
   - To find it in the project dashboard:
-    1. Click **Get Connected**.
+    1. Click the "Copy" and Click **Get Connected** button.
        ![Click "Get Connected"](docs/setup/1-get-connected.png)
     2. Click **Direct connection string**.
        ![Click "Direct connection string"](docs/setup/2-direct-connection-string.png)
@@ -38,13 +44,14 @@ A backend API for a fictitious store that has several options to manage inventor
        ![Select "Session pooler"](docs/setup/3-session-pooler.png)
     4. Copy the **Connection string**.
        ![Copy the "Connection string"](docs/setup/4-copy-connection-string.png)
+    5. Paste the value in the .env `DATABASE_URL`
 
 Why not use Direct connection string?
 Issue Encountered using Direct connection string:
 
 - Supabase's direct connection host (`db.<project-ref>.supabase.co`) only has an `AAAA` (IPv6) DNS record. If your network/ISP can't route IPv6, `pg` fails with `EHOSTUNREACH` before ever reaching Postgres. The Session pooler host (`aws-0-<region>.pooler.supabase.com:5432`) is IPv4-reachable and behaves like a normal Postgres connection (unlike the Transaction pooler / pgbouncer, which doesn't play well with `SELECT ... FOR UPDATE`-style transactional locking). reusing the direct connection's username.
 
-### 2. Run locally
+### 3. Development: How to run API locally?
 
 - Node version is pinned via `.nvmrc` / `package.json` `engines` (`>=24.11.0`). If using nvm:
   ```
@@ -58,17 +65,11 @@ Issue Encountered using Direct connection string:
   ```
   npm run dev
   ```
-  This runs `src/dev.ts` (via `tsx watch`), a thin wrapper that imports the Express app
-  from `src/index.ts` and calls `.listen()`.
 
-### 3. Environment variables
-
-See `.env.example`.
-
-### 4. Deploy to Vercel
+### 4. Deployment: How to Deploy in Vercel
 
 1. **Import the project**
-   - Go to [vercel.com/new](https://vercel.com/new) and select the GitHub repo (`inventory-reservation-api`).
+   - Go to [vercel.com/new](https://vercel.com/new) and select the GitHub repo.
    - **Framework Preset:** leave as **Other** — do not manually pick Express/Node; let Vercel’s zero-config detection handle the Express app in `src/index.ts`.
    - **Build Command**, **Output Directory**, and **Install Command:** leave all as defaults.
    - **Root Directory:** `./` (repository root).
