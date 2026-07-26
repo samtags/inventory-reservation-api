@@ -10,7 +10,7 @@ const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   }
 
   if (err instanceof Error && err.message === "QUANTITY_SUM_ERROR") {
-    return res.status(500).json(errorFactory("INVALID_QUANTITY_SUM"));
+    return res.status(409).json(errorFactory("INVALID_QUANTITY_SUM"));
   }
 
   if (err instanceof Error && err.message === "INSUFFICIENT_QUANTITY") {
@@ -18,7 +18,7 @@ const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   }
 
   if (err instanceof Error && err.message === "ITEM_QUANTITY_UPDATE_FAILED_ON_CREATE") {
-    return res.status(500).json(errorFactory("ITEM_QUANTITY_UPDATE_FAILED_ON_CREATE"));
+    return res.status(409).json(errorFactory("ITEM_QUANTITY_UPDATE_FAILED_ON_CREATE"));
   }
 
   if (err instanceof Error && err.message === "INVALID_OPERATION_ON_NON_PENDING_RESERVATION") {
@@ -30,11 +30,11 @@ const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   }
 
   if (err instanceof Error && err.message === "ITEM_QUANTITY_UPDATE_FAILED_ON_CONFIRM") {
-    return res.status(500).json(errorFactory("ITEM_QUANTITY_UPDATE_FAILED_ON_CONFIRM"));
+    return res.status(409).json(errorFactory("ITEM_QUANTITY_UPDATE_FAILED_ON_CONFIRM"));
   }
 
   if (err instanceof Error && err.message === "ITEM_QUANTITY_UPDATE_FAILED_ON_EXPIRE") {
-    return res.status(500).json(errorFactory("ITEM_QUANTITY_UPDATE_FAILED_ON_EXPIRE"));
+    return res.status(409).json(errorFactory("ITEM_QUANTITY_UPDATE_FAILED_ON_EXPIRE"));
   }
 
   console.error("Unhandled error:", err);

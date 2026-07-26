@@ -25,7 +25,10 @@ export default {
       return res.status(500).json(errorFactory("INTERNAL_ERROR"));
     }
 
-    res.status(201).json(reservation);
+    let statusCode = 201;
+    if (reservation._isNoOperation) statusCode = 200;
+
+    res.status(statusCode).json(reservation);
   },
   cancel: async (req: Request<{ id: string }>, res: Response) => {
     const { id } = req.params;
@@ -36,7 +39,10 @@ export default {
       return res.status(500).json(errorFactory("INTERNAL_ERROR"));
     }
 
-    res.status(201).json(reservation);
+    let statusCode = 201;
+    if (reservation._isNoOperation) statusCode = 200;
+
+    res.status(statusCode).json(reservation);
   },
   expire: async (_req: Request, res: Response) => {
     // this endpoint can be a fire and forget endpoint. I returned expired reservation for debugging purpose only.

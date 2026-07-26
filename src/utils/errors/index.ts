@@ -35,7 +35,7 @@ const errorMap: Record<ErrorCode, Error> = {
     message: "Internal server error",
   },
   INVALID_QUANTITY_SUM: {
-    status: 500,
+    status: 409,
     code: "INVALID_QUANTITY_SUM",
     message:
       "Invalid quantity sum. The sum of the quantities is not equal to the initial quantity",
@@ -51,7 +51,7 @@ const errorMap: Record<ErrorCode, Error> = {
     message: "There is not enough quantity available for this item",
   },
   ITEM_QUANTITY_UPDATE_FAILED_ON_CREATE: {
-    status: 500,
+    status: 409,
     code: "ITEM_QUANTITY_UPDATE_FAILED_ON_CREATE",
     message: "Failed to update the item quantity on create.",
   },
@@ -68,12 +68,12 @@ const errorMap: Record<ErrorCode, Error> = {
       "Detected an update on an expired reservation. Only non-expired reservations can be confirmed.",
   },
   ITEM_QUANTITY_UPDATE_FAILED_ON_CONFIRM: {
-    status: 500,
+    status: 409,
     code: "ITEM_QUANTITY_UPDATE_FAILED_ON_CONFIRM",
     message: "Failed to update the item quantity on confirm.",
   },
   ITEM_QUANTITY_UPDATE_FAILED_ON_EXPIRE: {
-    status: 500,
+    status: 409,
     code: "ITEM_QUANTITY_UPDATE_FAILED_ON_EXPIRE",
     message: "Failed to update the item quantity on expire.",
   },

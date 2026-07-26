@@ -48,6 +48,7 @@ export default {
 
         // retry-safe scenario
         if (reservationBeforeUpdate.status === "CONFIRMED") {
+          reservationBeforeUpdate._isNoOperation = true;
           return reservationBeforeUpdate;
         }
 
@@ -96,6 +97,7 @@ export default {
 
         // retry-safe scenario
         if (reservationBeforeUpdate.status === "CANCELLED") {
+          reservationBeforeUpdate._isNoOperation = true;
           return reservationBeforeUpdate;
         }
 

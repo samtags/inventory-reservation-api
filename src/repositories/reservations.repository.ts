@@ -24,6 +24,8 @@ export interface Reservation {
   expires_at: Date;
   confirmed_at?: Date;
   cancelled_at?: Date;
+  // not part of the database schema, used to indicate that the operation was a no-op
+  _isNoOperation?: boolean;
 }
 
 interface ExpiredReservation {
