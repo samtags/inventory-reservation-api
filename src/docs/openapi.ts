@@ -86,6 +86,22 @@ const openapi = {
               },
             },
           },
+          409: {
+            description:
+              "Item quantity bookkeeping failed on create (quantity_initial/available/held/confirmed sum invariant violated, or the insert-then-update raced)",
+            content: {
+              "application/json": {
+                schema: {
+                  oneOf: [
+                    { $ref: "#/components/schemas/QuantitySumError" },
+                    {
+                      $ref: "#/components/schemas/ItemQuantityUpdateFailedOnCreateError",
+                    },
+                  ],
+                },
+              },
+            },
+          },
           422: {
             description: "Validation failed",
             content: {
@@ -185,7 +201,9 @@ const openapi = {
         summary: "Confirm a pending reservation",
         description:
           "Permanently deducts the reserved quantity from availability. " +
-          "Only reservations currently in PENDING status and not yet expired can be confirmed.",
+          "Only reservations currently in PENDING status and not yet expired can be confirmed. " +
+          "Retrying confirm on an already-CONFIRMED reservation is idempotent: it re-returns " +
+          "the reservation unchanged with 200 instead of deducting again.",
         parameters: [
           {
             name: "id",
@@ -196,7 +214,16 @@ const openapi = {
         ],
         responses: {
           201: {
-            description: "Reservation confirmed",
+            description: "Reservation confirmed for the first time",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Reservation" },
+              },
+            },
+          },
+          200: {
+            description:
+              "Retry of confirm on a reservation that was already CONFIRMED — idempotent no-op, unchanged final state returned",
             content: {
               "application/json": {
                 schema: { $ref: "#/components/schemas/Reservation" },
@@ -205,7 +232,7 @@ const openapi = {
           },
           409: {
             description:
-              "Reservation is not PENDING (already CONFIRMED/CANCELLED/EXPIRED), or has passed its expires_at",
+              "Reservation is not PENDING (already CANCELLED/EXPIRED), has passed its expires_at, or the item quantity update failed",
             content: {
               "application/json": {
                 schema: {
@@ -215,6 +242,9 @@ const openapi = {
                     },
                     {
                       $ref: "#/components/schemas/ExpiredReservationError",
+                    },
+                    {
+                      $ref: "#/components/schemas/ItemQuantityUpdateFailedOnConfirmError",
                     },
                   ],
                 },
@@ -238,7 +268,9 @@ const openapi = {
         summary: "Cancel a pending reservation",
         description:
           "Releases the held quantity back to availability. " +
-          "Only reservations currently in PENDING status and not yet expired can be cancelled.",
+          "Only reservations currently in PENDING status and not yet expired can be cancelled. " +
+          "Retrying cancel on an already-CANCELLED reservation is idempotent: it re-returns " +
+          "the reservation unchanged with 200 instead of releasing quantity again.",
         parameters: [
           {
             name: "id",
@@ -249,7 +281,16 @@ const openapi = {
         ],
         responses: {
           201: {
-            description: "Reservation cancelled",
+            description: "Reservation cancelled for the first time",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/Reservation" },
+              },
+            },
+          },
+          200: {
+            description:
+              "Retry of cancel on a reservation that was already CANCELLED — idempotent no-op, unchanged final state returned",
             content: {
               "application/json": {
                 schema: { $ref: "#/components/schemas/Reservation" },
@@ -258,7 +299,7 @@ const openapi = {
           },
           409: {
             description:
-              "Reservation is not PENDING (already CONFIRMED/CANCELLED/EXPIRED), or has passed its expires_at",
+              "Reservation is not PENDING (already CONFIRMED/EXPIRED), or has passed its expires_at",
             content: {
               "application/json": {
                 schema: {
@@ -390,6 +431,18 @@ const openapi = {
       InsufficientQuantityError: errorSchema(
         "INSUFFICIENT_QUANTITY",
         "There is not enough quantity available for this item",
+      ),
+      QuantitySumError: errorSchema(
+        "INVALID_QUANTITY_SUM",
+        "Invalid quantity sum. The sum of the quantities is not equal to the initial quantity",
+      ),
+      ItemQuantityUpdateFailedOnCreateError: errorSchema(
+        "ITEM_QUANTITY_UPDATE_FAILED_ON_CREATE",
+        "Failed to update the item quantity on create.",
+      ),
+      ItemQuantityUpdateFailedOnConfirmError: errorSchema(
+        "ITEM_QUANTITY_UPDATE_FAILED_ON_CONFIRM",
+        "Failed to update the item quantity on confirm.",
       ),
       NonPendingReservationError: errorSchema(
         "INVALID_OPERATION_ON_NON_PENDING_RESERVATION",
