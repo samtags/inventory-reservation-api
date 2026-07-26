@@ -1,6 +1,7 @@
 import app from "./index.js";
+import getFreePort from "./utils/port/getFreePort.js";
 
-const port = process.env.PORT ? Number(process.env.PORT) : 3000;
+const port = await getFreePort();
 
 app.listen(port, () => {
   console.log(`Server running at http://localhost:${port}`);
