@@ -50,13 +50,27 @@ const openapi = {
         summary: "Database connectivity check",
         responses: {
           200: {
-            description: "Database connectivity status",
+            description: "Database connection is healthy",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: { message: { type: "string", example: "OK" } },
+                },
+              },
+            },
+          },
+          500: {
+            description: "Database connection failed",
             content: {
               "application/json": {
                 schema: {
                   type: "object",
                   properties: {
-                    isDbConnected: { type: "boolean" },
+                    message: {
+                      type: "string",
+                      example: "Database connection failed",
+                    },
                   },
                 },
               },

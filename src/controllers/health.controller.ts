@@ -6,7 +6,12 @@ export default {
     res.status(200).json({ message: "OK" });
   },
   db: async (_req: Request, res: Response) => {
-    const isDbConnected = await healthService.check();
-    res.status(200).json({ isDbConnected });
+    const isConnected = await healthService.check();
+
+    if (!isConnected) {
+      return res.status(500).json({ message: "Database connection failed" });
+    }
+
+    res.status(200).json({ message: "OK" });
   },
 };
