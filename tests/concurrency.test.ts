@@ -5,112 +5,102 @@ import {
   getItem,
   uniqueName,
 } from "./helpers/client.js";
-import { step, note, expectation, resetSteps } from "./helpers/log.js";
+import { resetSteps } from "./helpers/log.js";
 
-/**
- * The core thing Section 13 evaluates: "prevents overselling when requests
- * overlap." Stock is limited on purpose so that not everyone can win, then
- * we fire every request at once (Promise.all - no artificial stagger) and
- * check the outcome AFTER the dust settles.
- *
- * NOTE: reservations.service.ts currently checks quantity_available with a
- * separate SELECT before its UPDATE, and items.repository.ts's
- * reserveQuantity does an unconditional `SET quantity_available =
- * quantity_available - $2` with no `WHERE quantity_available >= $2` guard.
- * Under Postgres's default READ COMMITTED isolation, two concurrent
- * transactions can both read the same quantity_available before either
- * commits its write - so this suite is expected to catch overselling /
- * a negative quantity_available against current code.
- */
-describe("Concurrency: prevents overselling under racing requests", () => {
+describe("Concurrency", () => {
   beforeEach(() => resetSteps());
 
-  it("only lets total confirmed reservations reach the available stock, never past it", async () => {
+  it("Prevents overselling when request overlap", async () => {
     const stock = 5;
-    const contenders = 10; // 10 customers racing for 5 units, 1 unit each
+    const contenders = 10;
 
-    note(`Creating item with only ${stock} units in stock`);
-    const itemRes = await createItem(stock, "hot-item");
-    step("POST /v1/items", { status: itemRes.status, body: itemRes.body });
+    console.log(`
+Scenario: ${stock} stock items ${contenders} customer racing for it. 
+Expectation: 
+- ${stock} of ${contenders} requests succeed, ${contenders - stock} requests fail
+- Quantity should not be negative
+- Quantity held should be equal to stock
+
+    `);
+
+    const itemRes = await createItem(stock, "race-item");
     const itemId = itemRes.body.id as string;
 
-    note(
-      `Firing ${contenders} concurrent reservation requests for 1 unit each, no stagger`,
+    const itemBefore = await getItem(itemId);
+    console.log("\nItem before the race:");
+    console.log(
+      JSON.stringify(
+        {
+          id: itemBefore.body.id,
+          name: itemBefore.body.name,
+          quantity_available: itemBefore.body.quantity_available,
+          quantity_held: itemBefore.body.quantity_held,
+          quantity_confirmed: itemBefore.body.quantity_confirmed,
+        },
+        null,
+        2,
+      ),
     );
-    const customerIds = Array.from({ length: contenders }, (_, i) =>
-      uniqueName(`race-customer-${i}`),
+    expect(itemBefore.body.quantity_available).toBe(stock);
+    expect(itemBefore.body.quantity_held).toBe(0);
+    expect(itemBefore.body.quantity_confirmed).toBe(0);
+
+    // Label each contender A, B, C, ... so the race results read like the
+    // spec's example output instead of noisy generated customer ids.
+    const labels = Array.from({ length: contenders }, (_, i) =>
+      String.fromCharCode(65 + i),
     );
+    const customerIds = labels.map((label) => uniqueName(`customer-${label}`));
+
+    console.log(`\n${contenders} request started.\n`);
 
     const responses = await Promise.all(
       customerIds.map((customerId) => createReservation(itemId, 1, customerId)),
     );
 
+    console.log("Race Results:");
     responses.forEach((res, i) => {
-      step(`Response for ${customerIds[i]}`, {
-        status: res.status,
-        body: res.body,
-      });
+      const won = res.status === 201;
+      console.log(`Request ${labels[i]}: ${won ? "✅" : "❌"}`);
     });
 
-    const succeeded = responses.filter((r) => r.status === 201);
-    const rejected = responses.filter((r) => r.status === 409);
-
-    note("Tallying results");
-    console.log(
-      `  succeeded: ${succeeded.length}, rejected(409): ${rejected.length}, other: ${responses.length - succeeded.length - rejected.length}`,
-    );
-
-    expect(rejected.length + succeeded.length).toBe(contenders);
-    expect(succeeded.length).toBe(stock);
-    expectation(`exactly ${stock} of ${contenders} requests succeeded`);
+    const succeeded = responses.filter((r) => r.status === 201).length;
+    const failed = responses.length - succeeded;
 
     const itemAfter = await getItem(itemId);
-    step("GET /v1/items/:id (final state)", {
-      status: itemAfter.status,
-      body: itemAfter.body,
-    });
+    console.log("\nItem after the race:");
+    console.log(
+      JSON.stringify(
+        {
+          id: itemAfter.body.id,
+          name: itemAfter.body.name,
+          quantity_available: itemAfter.body.quantity_available,
+          quantity_held: itemAfter.body.quantity_held,
+          quantity_confirmed: itemAfter.body.quantity_confirmed,
+        },
+        null,
+        2,
+      ),
+    );
+
+    // Every loser should have been rejected with a conflict, not an
+    // unrelated error (validation bug, crash, etc).
+    const losers = responses.filter((r) => r.status !== 201);
+    losers.forEach((res) => expect(res.status).toBe(409));
+
+    expect(succeeded).toBe(stock);
+    expect(failed).toBe(contenders - stock);
 
     expect(itemAfter.body.quantity_available).toBeGreaterThanOrEqual(0);
     expect(itemAfter.body.quantity_available).toBe(0);
     expect(itemAfter.body.quantity_held).toBe(stock);
-    expectation(
-      `quantity_available=0 (never negative), quantity_held=${stock} - no oversell`,
-    );
-  });
+    expect(itemAfter.body.quantity_confirmed).toBe(0);
 
-  it("never lets available quantity go negative even with wildly over-subscribed demand", async () => {
-    const stock = 3;
-    const contenders = 20; // 20 customers racing for 3 units
-
-    note(`Creating item with only ${stock} units, 20 customers racing for it`);
-    const itemRes = await createItem(stock, "flash-sale-item");
-    step("POST /v1/items", { status: itemRes.status, body: itemRes.body });
-    const itemId = itemRes.body.id as string;
-
-    const customerIds = Array.from({ length: contenders }, (_, i) =>
-      uniqueName(`flash-customer-${i}`),
-    );
-
-    note(`Firing all ${contenders} requests simultaneously`);
-    const responses = await Promise.all(
-      customerIds.map((customerId) => createReservation(itemId, 1, customerId)),
-    );
-
-    const succeeded = responses.filter((r) => r.status === 201).length;
-    step("Outcome tally", {
-      succeeded,
-      rejected: responses.length - succeeded,
-    });
-
-    expect(succeeded).toBe(stock);
-
-    const itemAfter = await getItem(itemId);
-    step("GET /v1/items/:id (final state)", {
-      status: itemAfter.status,
-      body: itemAfter.body,
-    });
-
-    expect(itemAfter.body.quantity_available).toBe(0);
-    expectation("quantity_available settled at exactly 0, never dipped below");
+    console.log(`
+Summary: 
+- ${succeeded} of ${contenders} requests succeed, ${failed} requests fail
+- Quantity available is ${itemAfter.body.quantity_available} not negative
+- Quantity held is ${itemAfter.body.quantity_held} equal to stock
+`);
   });
 });
