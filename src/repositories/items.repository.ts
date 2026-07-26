@@ -153,9 +153,6 @@ export default {
       const result = await client.query<Item>(query, [id, quantity]);
       const item = result.rows[0];
 
-      if (item)
-        console.debug(`(${quantity}) ${item.name} item quantity released`);
-
       return Boolean(item);
     } finally {
       if (!tx) {
