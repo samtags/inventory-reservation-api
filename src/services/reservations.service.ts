@@ -67,7 +67,16 @@ export default {
         const reservationAfterUpdate =
           await reservationsRepository.updateStatus(id, "CONFIRMED", client);
 
-        if (!reservationAfterUpdate) return; // retry-safe scenario
+        if (!reservationAfterUpdate) {
+          const current = await reservationsRepository.getById(id, client);
+
+          if (current.status === "CONFIRMED") {
+            current._isNoOperation = true;
+            return current;
+          }
+
+          throw new Error("INVALID_OPERATION_ON_NON_PENDING_RESERVATION");
+        }
 
         // update item quantity
         const isUpdated = await items.confirmQuantity(
@@ -116,7 +125,16 @@ export default {
         const reservationAfterUpdate =
           await reservationsRepository.updateStatus(id, "CANCELLED", client);
 
-        if (!reservationAfterUpdate) return; // retry-safe scenario
+        if (!reservationAfterUpdate) {
+          const current = await reservationsRepository.getById(id, client);
+
+          if (current.status === "CANCELLED") {
+            current._isNoOperation = true;
+            return current;
+          }
+
+          throw new Error("INVALID_OPERATION_ON_NON_PENDING_RESERVATION");
+        }
 
         // update item quantity
         const isUpdated = await items.releaseQuantity(
