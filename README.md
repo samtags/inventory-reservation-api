@@ -90,26 +90,52 @@ Issue Encountered using Direct connection string:
 
 After deploy, confirm **Swagger UI** at `https://<your-domain>/docs` and **OpenAPI JSON** at `/openapi.json`.
 
-## Reproducing concurrency scenarios
+## How to reproduce concurrency scenarios
 
-## Known limitations / trade-offs
+Two scenarios are covered, each in its own test file under `tests/concurrency/`:
+
+| Scenario            | What it verifies                                                                                  |
+| ------------------- | ------------------------------------------------------------------------------------------------- |
+| **Request overlap** | 10 customers race for 5 units — only 5 win, the rest are rejected, and stock never goes negative. |
+| **Safe retry**      | A retried confirm won't deduct stock twice; a retried cancel won't release stock twice.           |
+
+### How to run
+
+From the project root:
+
+```
+npm run test:concurrency
+```
+
+This launches the Vitest UI and automatically opens a browser showing the results of both test files.
+
+![Vitest UI showing 2 passing tests](docs/concurrency/0-test-results.png)
+
+### Inspecting a scenario
+
+1. **Select a test case** in the left panel:
+   - _Prevents overselling when request overlap_ (`overselling.test.ts`)
+   - _Safely handles retry request without double deduction or double release_ (`retry.test.ts`)
+
+2. **Click the "Console" tab** to see the step-by-step log output — item quantities before and after the race, per-request success/failure, and a final summary.
+
+   ![Console tab showing race results](docs/concurrency/1-console-output.png)
+
+3. **Optionally click the "Code" tab** to read the full test script.
 
 ## Agentic Setup
 
-If an AI coding agent is asked to set this project up locally (e.g. "Setup the project
-locally"), it should follow these steps in order:
+If an AI coding agent is asked to set this project up locally (e.g. "Setup the project locally"), it should follow these steps in order:
 
 1. Check the Node version against `.nvmrc` — run `nvm use` if `nvm` is available, otherwise
    verify `node -v` satisfies the `engines.node` range in `package.json`.
 2. Run `npm install`.
 3. Check whether `.env` exists. If not, copy `.env.example` to `.env`.
 4. Check whether the Supabase-related variables in `.env` are still empty/placeholder values
-   (see `.env.example` for the exact names). These cannot be obtained automatically — stop
-   here and tell the user to:
+   (see `.env.example` for the exact names). These cannot be obtained automatically — stop here and tell the user to:
    - Create a Supabase project
-   - Run `supabase/migrations/0001_init.sql` in the Supabase SQL Editor
-   - Copy the project's API URL, keys, and connection string into `.env`
+   - Copy the Session pooler connection string. - Guide the user in setting up the .env DATABASE_URL from Environment variables section.
 5. Once `.env` is filled in, start the local dev server: `npm run dev`.
-6. Report back to the user: the local URL (e.g. `http://localhost:3000`), and that Swagger UI is available at `/docs`.
+6. Report back to the user: the local URL (e.g. `http://localhost:${port}`), and that Swagger UI is available at `/docs`.
 
 Agents should not fabricate or guess Supabase credentials, and should not proceed past step 4 until the user confirms `.env` has been filled in.

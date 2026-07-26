@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "tsx watch src/dev.ts",
     "test": "vitest --ui",
-    "test:ui": "vitest --ui --standalone concurrency"
+    "test:concurrency": "vitest --ui --standalone concurrency"
   },
   "keywords": [],
   "author": "",
