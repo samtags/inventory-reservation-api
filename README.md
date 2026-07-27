@@ -2,6 +2,7 @@
 
 - **GitHub repo:** https://github.com/samtags/inventory-reservation-api
 - **Deployed URL (Vercel):** https://inventory-reservation-api-three.vercel.app
+- **Swagger URL:** https://inventory-reservation-api-three.vercel.app/docs
 - **Demo video:**
 
 ## Overview
