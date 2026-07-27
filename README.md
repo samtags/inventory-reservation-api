@@ -25,7 +25,7 @@ A backend API for a fictitious store that has several options to manage inventor
 ### Setup with an agent
 
 1. Open any AI agent (Claude, Codex, Cursor Agent, etc.)
-2. Enter: **"Setup project"**
+2. Enter: **"Setup this project"**
 
 The agent will handle what it can automatically and pause to ask you for anything it can't obtain on its own (e.g. Supabase credentials).
 

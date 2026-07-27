@@ -15,7 +15,8 @@ Follow these steps in order:
    (see `.env.example` for the exact names). These cannot be obtained automatically — stop here and tell the user to:
    - Create a Supabase project
    - Copy the Session pooler connection string. - Guide the user in setting up the .env DATABASE_URL from Environment variables section. Do not mention any migration step since it is handled by the dev server automatically.
-5. Ask the the user to notify you once `.env` is filled in then start the local dev server: `npm run dev`.
-6. Report back to the user: the local URL (e.g. `http://localhost:${port}`), and that Swagger UI is available at `/docs`.
+5. Ask the the user to notify you once `.env` is filled so you can proceed with the next step.
+6. Start the local dev server: `npm run dev`
+7. Report back to the user: the local URL (e.g. `http://localhost:${port}`), and that Swagger UI is available at `/docs`.
 
 Do not fabricate or guess Supabase credentials, and do not proceed past step 4 until the user confirms `.env` has been filled in.
