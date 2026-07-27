@@ -123,6 +123,16 @@ This launches the Vitest UI and automatically opens a browser showing the result
 
 3. **Optionally click the "Code" tab** to read the full test script.
 
+## Known limitations / trade-offs
+
+This implementation had more time available than the assignment's suggested 4-hour window, so the items below are intentional design decisions rather than time-driven shortcuts:
+
+- **No authentication/authorization.** `customer_id` is a client-supplied string, not verified against any identity system — matches the assignment's explicit scope (no user registration system required), but a production system would need this.
+- **Rate limiting not implemented.** Listed as optional in the spec; not added since it wasn't needed for correctness.
+- **Reservation expiration is not automatic.** Expired reservations are only released when `POST /v1/maintenance/expire-reservations` is called — by design (no background workers/queues required), but a real deployment would need something (cron job, scheduled function) to call it periodically for holds to free up promptly.
+- **Reservation expiry window is fixed at 3 minutes** via a database default, not configurable.
+- **`npm test` opens an interactive browser UI** (`vitest --ui`) rather than running headless — chosen so a reviewer gets visual, step-by-step proof of the concurrency scenarios, but it's not CI-pipeline-friendly as-is.
+
 ## Agentic Setup
 
 If an AI coding agent is asked to set this project up locally (e.g. "Setup the project locally"), it should follow these steps in order:
