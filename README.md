@@ -22,14 +22,23 @@ A backend API for a fictitious store that has several options to manage inventor
 
 ## Setup
 
-### 1. Database
+### Setup with an agent
+
+1. Open any AI agent (Claude, Codex, Cursor Agent, etc.)
+2. Enter: **"Setup project"**
+
+The agent will handle what it can automatically and pause to ask you for anything it can't obtain on its own (e.g. Supabase credentials).
+
+### Manual setup
+
+#### 1. Database
 
 - Create a [Supabase project](https://supabase.com)
 - In your newly created project, run the migration files from `supabase/migrations` in the Supabase SQL Editor
   ![Supabase SQL Editor](docs/setup/0-open-sql-editor.png)
   Note: You may skip this step for now. Refer to this section if migrations are not run properly in dev server.
 
-### 2. Environment variables
+#### 2. Environment variables
 
 Create `.env` from `.env.example`
 
@@ -51,7 +60,7 @@ Issue Encountered using Direct connection string:
 
 - Supabase's direct connection host (`db.<project-ref>.supabase.co`) only has an `AAAA` (IPv6) DNS record. If your network/ISP can't route IPv6, `pg` fails with `EHOSTUNREACH` before ever reaching Postgres. The Session pooler host (`aws-0-<region>.pooler.supabase.com:5432`) is IPv4-reachable and behaves like a normal Postgres connection (unlike the Transaction pooler / pgbouncer, which doesn't play well with `SELECT ... FOR UPDATE`-style transactional locking). reusing the direct connection's username.
 
-### 3. Development: How to run API locally?
+#### 3. Development: How to run API locally?
 
 - Node version is pinned via `.nvmrc` / `package.json` `engines` (`>=24.11.0`). If using nvm:
   ```
@@ -66,7 +75,7 @@ Issue Encountered using Direct connection string:
   npm run dev
   ```
 
-### 4. Deployment: How to Deploy in Vercel
+#### 4. Deployment: How to Deploy in Vercel
 
 1. **Import the project**
    - Go to [vercel.com/new](https://vercel.com/new) and select the GitHub repo.
@@ -132,20 +141,3 @@ This implementation had more time available than the assignment's suggested 4-ho
 - **Reservation expiration is not automatic.** Expired reservations are only released when `POST /v1/maintenance/expire-reservations` is called — by design (no background workers/queues required), but a real deployment would need something (cron job, scheduled function) to call it periodically for holds to free up promptly.
 - **Reservation expiry window is fixed at 3 minutes** via a database default, not configurable.
 - **`npm test` opens an interactive browser UI** (`vitest --ui`) rather than running headless — chosen so a reviewer gets visual, step-by-step proof of the concurrency scenarios, but it's not CI-pipeline-friendly as-is.
-
-## Agentic Setup
-
-If an AI coding agent is asked to set this project up locally (e.g. "Setup the project locally"), it should follow these steps in order:
-
-1. Check the Node version against `.nvmrc` — run `nvm use` if `nvm` is available, otherwise
-   verify `node -v` satisfies the `engines.node` range in `package.json`.
-2. Run `npm install`.
-3. Check whether `.env` exists. If not, copy `.env.example` to `.env`.
-4. Check whether the Supabase-related variables in `.env` are still empty/placeholder values
-   (see `.env.example` for the exact names). These cannot be obtained automatically — stop here and tell the user to:
-   - Create a Supabase project
-   - Copy the Session pooler connection string. - Guide the user in setting up the .env DATABASE_URL from Environment variables section.
-5. Once `.env` is filled in, start the local dev server: `npm run dev`.
-6. Report back to the user: the local URL (e.g. `http://localhost:${port}`), and that Swagger UI is available at `/docs`.
-
-Agents should not fabricate or guess Supabase credentials, and should not proceed past step 4 until the user confirms `.env` has been filled in.

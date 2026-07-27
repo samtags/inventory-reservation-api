@@ -96,4 +96,4 @@ AI assistance on this project is scoped to brainstorming, documentation, and tes
 `README.md` is the running source of truth for decisions made so far (assumptions, setup, known limitations). Keep it in sync as the implementation progresses rather than letting
 decisions live only in conversation history.
 
-If asked to set this project up locally, follow `README.md`'s "Agentic Setup" section — it lists exactly which steps to run automatically and where to stop and hand off to the user (Supabase project creation, credentials).
+If asked to set this project up locally, use the `agentic-setup` skill — it lists exactly which steps to run automatically and where to stop and hand off to the user (Supabase project creation, credentials).
